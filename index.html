@@ -13,23 +13,37 @@
     
     <style>
         :root {
-            /* Colores solicitados */
             --text-main: #000000;
-            --money-green: #1ed760; /* Verde llamativo tipo dinero */
+            --money-green: #1ed760;
             --income: #2ecc71;
             --expense: #ff4757;
-            --card-white: rgba(255, 255, 255, 0.85); /* Blanco traslúcido para ver la beta del fondo */
+            --usd-blue: #0984e3;
+            --card-white: rgba(255, 255, 255, 0.85);
         }
 
         body {
             font-family: 'Segoe UI', sans-serif;
             margin: 0;
-            /* Aplicamos tu imagen de fondo con betas */
             background: url('FONDO.png') no-repeat center center fixed;
             background-size: cover;
             color: var(--text-main);
             display: flex; flex-direction: column; height: 100vh;
         }
+
+        /* Pantalla de PIN */
+        #pinOverlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 9999;
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .pin-box {
+            background: #fff; padding: 30px; border-radius: 25px; width: 100%; max-width: 340px;
+            text-align: center; border: 3px solid #000;
+        }
+        .pin-input {
+            width: 100%; box-sizing: border-box; text-align: center; font-size: 1.8rem;
+            letter-spacing: 8px; margin: 15px 0; padding: 14px; border: 2px solid #000; border-radius: 15px;
+        }
+        .pin-error { color: #ff4757; font-weight: 800; font-size: 0.9rem; min-height: 20px; margin-bottom: 10px; }
 
         header {
             background-color: rgba(255, 255, 255, 0.9);
@@ -46,25 +60,37 @@
 
         nav { display: flex; background: #fff; border-bottom: 1px solid #ccc; }
         .tab-btn { 
-            flex: 1; padding: 18px; background: none; border: none; 
-            color: #444; cursor: pointer; font-size: 0.85rem; font-weight: 900;
+            flex: 1; padding: 14px 6px; background: none; border: none; 
+            color: #444; cursor: pointer; font-size: 0.72rem; font-weight: 900;
             border-bottom: 4px solid transparent; text-transform: uppercase;
         }
         .tab-btn.active { color: #000; border-bottom: 4px solid #000; background: rgba(0,0,0,0.05); }
 
-        main { flex: 1; overflow-y: auto; padding: 20px; max-width: 500px; width: 100%; margin: 0 auto; box-sizing: border-box; }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeIn 0.3s; }
+        .sub-nav {
+            display: flex; background: rgba(255,255,255,0.92); border: 2px solid #000;
+            border-radius: 15px; overflow: hidden; margin-bottom: 18px;
+        }
+        .sub-tab-btn {
+            flex: 1; padding: 12px 6px; background: none; border: none;
+            color: #444; cursor: pointer; font-size: 0.7rem; font-weight: 900;
+            text-transform: uppercase; border-right: 1px solid #ccc;
+        }
+        .sub-tab-btn:last-child { border-right: none; }
+        .sub-tab-btn.active { background: #000; color: #fff; }
+
+        main { flex: 1; overflow-y: auto; padding: 20px; max-width: 600px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+        .main-tab-content, .tab-content { display: none; }
+        .main-tab-content.active, .tab-content.active { display: block; animation: fadeIn 0.3s; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
         .balance-card { 
             background: var(--card-white); padding: 30px; border-radius: 25px; 
             text-align: center; margin-bottom: 25px; border: 1px solid rgba(0,0,0,0.1);
-            backdrop-filter: blur(5px); /* Efecto esmerilado sobre la beta */
+            backdrop-filter: blur(5px);
         }
         .balance-val { 
             font-size: 3.5rem; font-weight: 900; margin: 15px 0; 
-            color: var(--money-green); /* Verde llamativo */
+            color: var(--money-green);
             text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
             letter-spacing: -2px;
         }
@@ -74,6 +100,14 @@
         input, select { 
             background: #fff; border: 2px solid #000; color: #000; 
             padding: 18px; border-radius: 15px; font-size: 1.1rem; font-weight: 700;
+        }
+        .valen-check-wrap {
+            display: flex; align-items: center; gap: 10px;
+            background: #fff; border: 2px solid #000; border-radius: 15px;
+            padding: 14px 18px; font-weight: 900; font-size: 1rem; cursor: pointer;
+        }
+        .valen-check-wrap input[type="checkbox"] {
+            width: 22px; height: 22px; margin: 0; accent-color: #000;
         }
         .btn-add { 
             background: #000; color: #fff; border: none; 
@@ -89,8 +123,19 @@
         }
         .hist-ingreso { border-left-color: var(--income); }
         .hist-egreso { border-left-color: var(--expense); }
+        .hist-ahorro_usd { border-left-color: var(--usd-blue); }
         .hist-reason { font-weight: 900; font-size: 1.2rem; color: #000; }
         .hist-date { font-size: 0.8rem; color: #333; font-weight: 700; }
+        .valen-badge {
+            display: inline-block; background: #e84393; color: #fff;
+            font-size: 0.7rem; padding: 2px 7px; border-radius: 8px;
+            margin-left: 6px; vertical-align: middle; font-weight: 900;
+        }
+        .usd-badge {
+            display: inline-block; background: #0984e3; color: #fff;
+            font-size: 0.7rem; padding: 2px 7px; border-radius: 8px;
+            margin-left: 6px; vertical-align: middle; font-weight: 900;
+        }
 
         .chart-box { 
             background: var(--card-white); padding: 25px; border-radius: 25px; 
@@ -100,12 +145,133 @@
         .chart-container { position: relative; height: 260px; }
         .chart-title { text-align: center; color: #000; font-weight: 900; text-transform: uppercase; margin-bottom: 10px; }
 
+        /* Cuadrito de ingresos y USD ahorrados */
+        .income-usd-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+        .income-usd-card {
+            background: #fff; border: 2px solid #000; border-radius: 14px;
+            padding: 12px 15px; display: flex; justify-content: space-between; align-items: center;
+        }
+        .usd-total-box {
+            background: #0984e3; color: #fff; border: 2px solid #000; border-radius: 16px;
+            padding: 16px; text-align: center; margin-top: 12px;
+        }
+
+        /* Estilos Actividades */
+        .mode-switch { display: flex; gap: 10px; margin-bottom: 15px; }
+        .mode-btn {
+            flex: 1; padding: 12px; border-radius: 12px; border: 2px solid #000;
+            background: #fff; color: #000; font-weight: 900; cursor: pointer; text-transform: uppercase;
+            font-size: 0.8rem;
+        }
+        .mode-btn.active { background: #000; color: #fff; }
+        .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .cal-nav-btn {
+            background: #000; color: #fff; border: none; border-radius: 10px;
+            padding: 8px 14px; font-weight: 900; cursor: pointer;
+        }
+        .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+        .cal-weekday { text-align: center; font-weight: 900; font-size: 0.75rem; padding: 4px 0; }
+        .cal-day {
+            background: #fff; border: 2px solid #000; border-radius: 10px;
+            min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 0.9rem; cursor: pointer; position: relative;
+        }
+        .cal-day.empty { background: transparent; border: none; cursor: default; }
+        .cal-day.selected { background: #000; color: #fff; }
+        .cal-day.has-event::after {
+            content: ''; width: 7px; height: 7px; background: #0984e3;
+            border-radius: 50%; margin-top: 2px;
+        }
+        .cal-day.has-training { background: #1ed760; color: #000; }
+        .cal-day.has-training.selected { background: #000; color: #1ed760; }
+        .day-panel {
+            background: var(--card-white); padding: 18px; border-radius: 20px;
+            margin-top: 15px; border: 2px solid #000; backdrop-filter: blur(5px);
+        }
+        .act-item {
+            background: #fff; border: 1px solid #000; border-radius: 10px;
+            padding: 10px 12px; margin-top: 8px; display: flex;
+            justify-content: space-between; align-items: center; gap: 10px; font-weight: 700;
+        }
+
+        /* Estilos Mantenimiento del Auto */
+        .table-wrap { overflow-x: auto; }
+        table.maint-table {
+            width: 100%; border-collapse: collapse; background: #fff;
+            font-size: 0.78rem; border: 2px solid #000;
+        }
+        table.maint-table th, table.maint-table td {
+            border: 1px solid #000; padding: 7px 6px; text-align: center; vertical-align: middle;
+        }
+        table.maint-table th {
+            background: #b2b2b2; color: #000; font-weight: 900; text-transform: uppercase;
+        }
+        table.maint-table td.item-name { text-align: left; font-weight: 800; cursor: pointer; }
+        table.maint-table td.item-name:hover { background: #dfe6e9 !important; }
+        table.maint-table tr:nth-child(even) td { background: #ededed; }
+        table.maint-table td.year-cell { cursor: pointer; min-width: 68px; }
+        table.maint-table td.year-cell:hover { background: #dfe6e9 !important; }
+        .cell-note { display: block; font-size: 0.65rem; color: #333; font-weight: 700; }
+        tr.overdue-row td { background: #ff4757 !important; color: #fff !important; font-weight: 900; }
+
+        /* Modales de mantenimiento */
+        #maintModal, #maintItemModal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9998;
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-card {
+            background: #fff; border: 3px solid #000; border-radius: 20px;
+            padding: 20px; width: 100%; max-width: 340px;
+        }
+
         footer { text-align: center; padding: 40px; margin-top: 20px; background: rgba(255,255,255,0.8); }
         .logo-footer { height: 60px; margin-bottom: 10px; }
         .footer-tag { font-size: 0.8rem; font-weight: 900; color: #000; letter-spacing: 1px; }
     </style>
 </head>
 <body>
+
+    <div id="pinOverlay">
+        <div class="pin-box">
+            <h2 style="margin:0; font-weight:900;">INGRESÁ TU CÓDIGO</h2>
+            <p style="font-size:0.85rem; color:#444; font-weight:700;">Código de 6 números para entrar</p>
+            <input type="password" id="pinInput" class="pin-input" maxlength="6" inputmode="numeric" placeholder="••••••" onkeydown="if(event.key==='Enter') checkPin()">
+            <div id="pinError" class="pin-error"></div>
+            <button class="btn-add" style="width:100%;" onclick="checkPin()">ENTRAR</button>
+        </div>
+    </div>
+
+    <div id="maintModal">
+        <div class="modal-card">
+            <h3 id="maintModalTitle" style="margin:0 0 12px 0; font-weight:900; font-size:1rem;"></h3>
+            <div class="form-group" style="gap:10px;">
+                <label style="font-weight:800; font-size:0.8rem;">Fecha del cambio:</label>
+                <input type="date" id="maintModalDate" style="padding:12px; font-size:1rem;">
+                <label style="font-weight:800; font-size:0.8rem;">Nota (ej: 98k, marca, taller):</label>
+                <input type="text" id="maintModalNote" placeholder="Nota opcional..." style="padding:12px; font-size:1rem;">
+                <button class="btn-add" style="padding:12px; font-size:0.95rem;" onclick="saveMaintCell()">GUARDAR</button>
+                <button class="mode-btn" style="border-color:#ff4757; color:#ff4757;" onclick="clearMaintCell()">BORRAR REGISTRO</button>
+                <button class="mode-btn" onclick="closeMaintModal()">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="maintItemModal">
+        <div class="modal-card">
+            <h3 style="margin:0 0 12px 0; font-weight:900; font-size:1rem;">EDITAR / BORRAR MANTENIMIENTO</h3>
+            <div class="form-group" style="gap:10px;">
+                <label style="font-weight:800; font-size:0.8rem;">Nombre del mantenimiento:</label>
+                <input type="text" id="editMaintName" style="padding:12px; font-size:1rem;">
+                <label style="font-weight:800; font-size:0.8rem;">Periodicidad (años):</label>
+                <input type="number" id="editMaintYears" step="0.5" min="0.1" style="padding:12px; font-size:1rem;">
+                <label style="font-weight:800; font-size:0.8rem;">Texto de periodicidad:</label>
+                <input type="text" id="editMaintLabel" placeholder="ej: 20.000km (2 años)" style="padding:12px; font-size:1rem;">
+                <button class="btn-add" style="padding:12px; font-size:0.95rem;" onclick="saveMaintItemEdit()">GUARDAR CAMBIOS</button>
+                <button class="mode-btn" style="border-color:#ff4757; color:#ff4757;" onclick="deleteMaintItem(editingItemKey)">BORRAR FILA</button>
+                <button class="mode-btn" onclick="closeMaintItemModal()">CANCELAR</button>
+            </div>
+        </div>
+    </div>
 
     <header>
         <div class="header-logo-box">
@@ -115,39 +281,158 @@
     </header>
 
     <nav>
-        <button class="tab-btn active" onclick="openTab('home')"><i class="fa-solid fa-plus-circle"></i><br>NUEVO</button>
-        <button class="tab-btn" onclick="openTab('history')"><i class="fa-solid fa-history"></i><br>HISTORIAL</button>
-        <button class="tab-btn" onclick="openTab('stats')"><i class="fa-solid fa-chart-pie"></i><br>GRÁFICOS</button>
+        <button class="tab-btn active" onclick="openMainTab('finance', this)"><i class="fa-solid fa-wallet"></i><br>MOVIMIENTOS FINANCIEROS</button>
+        <button class="tab-btn" onclick="openMainTab('activities', this)"><i class="fa-solid fa-calendar-days"></i><br>ACTIVIDADES</button>
+        <button class="tab-btn" onclick="openMainTab('car', this)"><i class="fa-solid fa-car"></i><br>MANTENIMIENTO DEL AUTO</button>
     </nav>
 
     <main>
-        <div id="home" class="tab-content active">
-            <div class="balance-card">
-                <div id="clockDisplay" class="clock">00:00:00</div>
-                <div style="font-size: 0.75rem; color: #000; font-weight: 900; margin-top: 5px; text-transform: uppercase;">SALDO DISPONIBLE</div>
-                <div class="balance-val" id="mainBalance">$0</div>
+        <!-- SOLAPA 1: MOVIMIENTOS FINANCIEROS -->
+        <div id="finance" class="main-tab-content active">
+            <div class="sub-nav">
+                <button class="sub-tab-btn active" onclick="openTab('home', this)"><i class="fa-solid fa-plus-circle"></i><br>NUEVO MOVIMIENTO</button>
+                <button class="sub-tab-btn" onclick="openTab('history', this)"><i class="fa-solid fa-history"></i><br>HISTORIAL</button>
+                <button class="sub-tab-btn" onclick="openTab('stats', this)"><i class="fa-solid fa-chart-pie"></i><br>GRÁFICOS</button>
             </div>
 
-            <div class="form-group">
-                <select id="inType">
-                    <option value="egreso">EGRESO (-)</option>
-                    <option value="ingreso">INGRESO (+)</option>
-                </select>
-                <input type="number" id="inAmount" placeholder="Monto ($)" inputmode="numeric">
-                <input type="text" id="inReason" placeholder="Motivo (ej: Facultad, YPF)">
-                <button class="btn-add" onclick="pushToFirebase()">REGISTRAR EN SERVER</button>
+            <div id="home" class="tab-content active">
+                <div class="balance-card">
+                    <div id="clockDisplay" class="clock">00:00:00</div>
+                    <div style="font-size: 0.75rem; color: #000; font-weight: 900; margin-top: 5px; text-transform: uppercase;">SALDO DISPONIBLE</div>
+                    <div class="balance-val" id="mainBalance">$0</div>
+                </div>
+
+                <div class="form-group">
+                    <select id="inType" onchange="toggleValenOption()">
+                        <option value="egreso">EGRESO (-)</option>
+                        <option value="ingreso">INGRESO (+)</option>
+                        <option value="ahorro_usd">AHORRO EN USD</option>
+                    </select>
+                    <label id="valenWrap" class="valen-check-wrap">
+                        <input type="checkbox" id="inValen">
+                        <span>Valen</span>
+                    </label>
+                    <input type="number" id="inAmount" placeholder="Monto ($)" inputmode="decimal">
+                    <input type="text" id="inReason" placeholder="Motivo (ej: Facultad, YPF)">
+                    <button class="btn-add" onclick="pushToFirebase()">REGISTRAR EN SERVER</button>
+                </div>
+            </div>
+
+            <div id="history" class="tab-content">
+                <h3 id="histCount" style="text-align:center; color:hsl(0, 0%, 100%); font-weight: 900;">MOVIMIENTOS</h3>
+                <div id="historyList"></div>
+            </div>
+
+            <div id="stats" class="tab-content">
+                <div class="chart-box"><div class="chart-title">Este Mes</div><div class="chart-container"><canvas id="chartMonth"></canvas></div></div>
+                <div class="chart-box"><div class="chart-title">Mes Pasado</div><div class="chart-container"><canvas id="chartLast"></canvas></div></div>
+                <div class="chart-box"><div class="chart-title">Balance Anual</div><div class="chart-container"><canvas id="chartYear"></canvas></div></div>
+                <div class="chart-box"><div class="chart-title">Proporción Egresos: Valen vs Total</div><div class="chart-container"><canvas id="chartValen"></canvas></div></div>
+                <div class="chart-box">
+                    <div class="chart-title">Ingresos y Dólares Ahorrados</div>
+                    <div id="incomeListStats" class="income-usd-grid"></div>
+                    <div class="usd-total-box">
+                        <div style="font-size:0.75rem; font-weight:900; text-transform:uppercase;">TOTAL AHORRADO EN USD</div>
+                        <div id="totalUsdSaved" style="font-size:2rem; font-weight:900; margin-top:4px;">USD 0</div>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <div id="history" class="tab-content">
-            <h3 id="histCount" style="text-align:center; color:hsl(0, 0%, 100%); font-weight: 900;">MOVIMIENTOS</h3>
-            <div id="historyList"></div>
+        <!-- SOLAPA 2: ACTIVIDADES -->
+        <div id="activities" class="main-tab-content">
+            <div class="mode-switch">
+                <button id="btnModeCalendar" class="mode-btn active" onclick="setActivityMode('calendar')">Modo Calendario</button>
+                <button id="btnModeTraining" class="mode-btn" onclick="setActivityMode('training')">Modo Entrenamiento</button>
+            </div>
+
+            <div class="chart-box" style="margin-bottom:0;">
+                <div class="cal-header">
+                    <button class="cal-nav-btn" onclick="changeMonth(-1)">&lt;</button>
+                    <div id="calMonthLabel" style="font-weight:900; text-transform:uppercase;"></div>
+                    <button class="cal-nav-btn" onclick="changeMonth(1)">&gt;</button>
+                </div>
+                <div class="cal-weekdays">
+                    <div class="cal-weekday">L</div>
+                    <div class="cal-weekday">M</div>
+                    <div class="cal-weekday">M</div>
+                    <div class="cal-weekday">J</div>
+                    <div class="cal-weekday">V</div>
+                    <div class="cal-weekday">S</div>
+                    <div class="cal-weekday">D</div>
+                </div>
+                <div id="calGrid" class="cal-grid"></div>
+            </div>
+
+            <div id="dayPanel" class="day-panel" style="display:none;">
+                <div id="selectedDateTitle" style="font-weight:900; margin-bottom:10px;"></div>
+                <div id="calendarInputArea">
+                    <div class="form-group" style="gap:10px;">
+                        <input type="text" id="eventText" placeholder="Agregar evento o nota..." style="padding:12px; font-size:1rem;">
+                        <button class="btn-add" style="padding:12px; font-size:0.95rem;" onclick="addCalendarEvent()">AGREGAR</button>
+                    </div>
+                    <div id="eventList"></div>
+                </div>
+                <div id="trainingInputArea" style="display:none;">
+                    <div class="form-group" style="gap:10px;">
+                        <input type="text" id="trainingNote" placeholder="¿Qué entrenaste?" style="padding:12px; font-size:1rem;">
+                        <button class="btn-add" style="padding:12px; font-size:0.95rem;" onclick="saveTrainingDay()">GUARDAR ENTRENAMIENTO</button>
+                        <button id="btnDeleteTraining" class="mode-btn" style="border-color:#ff4757; color:#ff4757; display:none;" onclick="deleteTrainingDay()">QUITAR ENTRENAMIENTO</button>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <div id="stats" class="tab-content">
-            <div class="chart-box"><div class="chart-title">Este Mes</div><div class="chart-container"><canvas id="chartMonth"></canvas></div></div>
-            <div class="chart-box"><div class="chart-title">Mes Pasado</div><div class="chart-container"><canvas id="chartLast"></canvas></div></div>
-            <div class="chart-box"><div class="chart-title">Balance Anual</div><div class="chart-container"><canvas id="chartYear"></canvas></div></div>
+        <!-- SOLAPA 3: MANTENIMIENTO DEL AUTO -->
+        <div id="car" class="main-tab-content">
+            <div class="chart-box" style="padding:15px;">
+                <div class="chart-title">SERVICIO Y MANTENIMIENTO CHEVROLET AGILE LTZ 1.4 2012</div>
+                <div class="form-group" style="gap:8px; margin-bottom:15px;">
+                    <input type="text" id="newMaintName" placeholder="Nuevo ítem (ej: Cambio de bujías)" style="padding:12px; font-size:0.95rem;">
+                    <div style="display:flex; gap:8px;">
+                        <input type="number" id="newMaintYears" placeholder="Periodicidad (años)" step="0.5" min="0.1" style="flex:1; padding:12px; font-size:0.95rem;">
+                        <input type="text" id="newMaintLabel" placeholder="Texto (ej: 30.000km (3 años))" style="flex:1.2; padding:12px; font-size:0.95rem;">
+                    </div>
+                    <button class="btn-add" style="padding:12px; font-size:0.9rem;" onclick="addMaintItem()">AGREGAR MANTENIMIENTO</button>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="maint-table">
+                        <thead>
+                            <tr>
+                                <th rowspan="2">SUSTITUIR</th>
+                                <th rowspan="2">PERIODICIDAD</th>
+                                <th colspan="4">CHEQUEO POR AÑO O 10.000km</th>
+                            </tr>
+                            <tr>
+                                <th>2025</th>
+                                <th>2026</th>
+                                <th>2027</th>
+                                <th>2028</th>
+                            </tr>
+                        </thead>
+                        <tbody id="maintTableBody"></tbody>
+                    </table>
+                </div>
+                <p style="font-size:0.75rem; font-weight:700; text-align:center; margin:8px 0 0 0;">Tocá el nombre de un ítem para editarlo o borrar la fila, o una celda de año para cargar fecha y nota.</p>
+            </div>
+
+            <div class="chart-box" style="padding:15px;">
+                <div class="chart-title">PRÓXIMOS MANTENIMIENTOS</div>
+                <div class="table-wrap">
+                    <table class="maint-table">
+                        <thead>
+                            <tr>
+                                <th>MANTENIMIENTO</th>
+                                <th>ÚLTIMO CAMBIO</th>
+                                <th>PRÓXIMO CAMBIO</th>
+                                <th>DÍAS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="upcomingMaintBody"></tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </main>
 
@@ -157,6 +442,20 @@
     </footer>
 
     <script>
+        const APP_PIN = "991056";
+
+        function checkPin() {
+            const val = document.getElementById('pinInput').value.trim();
+            if (val === APP_PIN) {
+                document.getElementById('pinOverlay').style.display = 'none';
+                document.getElementById('pinError').innerText = '';
+            } else {
+                document.getElementById('pinError').innerText = 'Código incorrecto. Intentá de nuevo.';
+                document.getElementById('pinInput').value = '';
+                document.getElementById('pinInput').focus();
+            }
+        }
+
         const firebaseConfig = {
             apiKey: "AIzaSyApa3Qm6IuX8GdFe8LSOe5MrO89vZGLG-U",
             authDomain: "ingreso-egreso-e1fea.firebaseapp.com",
@@ -170,8 +469,37 @@
 
         firebase.initializeApp(firebaseConfig);
         const db = firebase.database().ref('transactions');
+        const activitiesDb = firebase.database().ref('activities');
+        const carDb = firebase.database().ref('car_maintenance');
+
         let allTransactions = [];
         let chartInstances = {};
+
+        let activityMode = 'calendar';
+        let calCurrentDate = new Date();
+        let selectedDateKey = null;
+        let allCalendarEvents = {};
+        let allTrainings = {};
+
+        const MAINT_YEARS = ['2025', '2026', '2027', '2028'];
+        const DEFAULT_MAINTENANCE = {
+            bujias: { name: 'BUJÍAS', periodYears: 3, periodLabel: '30.000km (3 años)', records: { '2025': { date: '2025-03-12', note: '' } } },
+            cables_bujias: { name: 'CABLES DE BUJÍAS', periodYears: 6, periodLabel: 'Cada 2 cambios de bujías', records: { '2025': { date: '2025-03-12', note: '' } } },
+            correa_distribucion: { name: 'CORREA DE DISTRIBUCION', periodYears: 5, periodLabel: '50.000km (5 años)', records: {} },
+            aceite_motor: { name: 'ACEITE DEL MOTOR', periodYears: 1, periodLabel: '10.000km (1 año)', records: { '2025': { date: '2025-03-12', note: '' } } },
+            filtro_aceite: { name: 'FILTRO DE ACEITE', periodYears: 2, periodLabel: 'Cada 2 aceite de motor', records: { '2025': { date: '2025-03-12', note: '' } } },
+            filtro_aire: { name: 'FILTRO DE AIRE', periodYears: 3, periodLabel: '30.000km (3 años)', records: { '2025': { date: '2025-03-12', note: '' } } },
+            filtro_combustible: { name: 'FILTRO DE COMBUSTIBLE', periodYears: 1, periodLabel: '10.000km (1 año)', records: { '2025': { date: '2025-03-12', note: '' } } },
+            refrigerante: { name: 'REFRIGERANTE', periodYears: 5, periodLabel: '150.000km (5 años)', records: { '2026': { date: '2026-04-01', note: '98k' } } },
+            liquido_frenos: { name: 'LIQUIDO DE FRENOS', periodYears: 2, periodLabel: '2 años', records: {} },
+            filtro_ac: { name: 'FILTRO PURIFICADOR DEL AIRE ACONDICIONADO', periodYears: 2, periodLabel: '20.000km (2 años)', records: {} },
+            discos_freno: { name: 'DISCOS DE FRENO', periodYears: 4, periodLabel: 'Cada 2 pastillas', records: {} },
+            pastillas_freno: { name: 'PASTILLAS DE FRENO', periodYears: 2, periodLabel: '30k a 45k', records: { '2026': { date: '2026-04-01', note: '98k' } } }
+        };
+        let allMaintItems = {};
+        let editingMaintKey = null;
+        let editingMaintYear = null;
+        let editingItemKey = null;
 
         setInterval(() => {
             const now = new Date();
@@ -187,14 +515,61 @@
             if(document.getElementById('stats').classList.contains('active')) renderCharts();
         });
 
+        activitiesDb.child('calendar').on('value', (snapshot) => {
+            allCalendarEvents = snapshot.val() || {};
+            if (document.getElementById('activities').classList.contains('active')) {
+                renderCalendar();
+                if (selectedDateKey) renderDayPanel();
+            }
+        });
+
+        activitiesDb.child('training').on('value', (snapshot) => {
+            allTrainings = snapshot.val() || {};
+            if (document.getElementById('activities').classList.contains('active')) {
+                renderCalendar();
+                if (selectedDateKey) renderDayPanel();
+            }
+        });
+
+        carDb.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (!data) {
+                carDb.set(DEFAULT_MAINTENANCE);
+                allMaintItems = DEFAULT_MAINTENANCE;
+            } else {
+                allMaintItems = data;
+            }
+            if (document.getElementById('car').classList.contains('active')) renderMaintenance();
+        });
+
+        function toggleValenOption() {
+            const type = document.getElementById('inType').value;
+            const wrap = document.getElementById('valenWrap');
+            const amountInput = document.getElementById('inAmount');
+            if (type === 'egreso') {
+                wrap.style.display = 'flex';
+                amountInput.placeholder = 'Monto ($)';
+            } else if (type === 'ahorro_usd') {
+                wrap.style.display = 'none';
+                document.getElementById('inValen').checked = false;
+                amountInput.placeholder = 'Monto (USD)';
+            } else {
+                wrap.style.display = 'none';
+                document.getElementById('inValen').checked = false;
+                amountInput.placeholder = 'Monto ($)';
+            }
+        }
+
         function pushToFirebase() {
             const type = document.getElementById('inType').value;
             const amount = parseFloat(document.getElementById('inAmount').value);
             const reason = document.getElementById('inReason').value;
+            const isValen = type === 'egreso' ? document.getElementById('inValen').checked : false;
             if (!amount || !reason) return alert("Completá los datos");
-            db.push({ type, amount, reason, timestamp: Date.now() });
+            db.push({ type, amount, reason, valen: isValen, timestamp: Date.now() });
             document.getElementById('inAmount').value = '';
             document.getElementById('inReason').value = '';
+            document.getElementById('inValen').checked = false;
         }
 
         function deleteItem(id) {
@@ -203,15 +578,29 @@
 
         function updateTotalBalance() {
             let total = 0;
-            allTransactions.forEach(t => total += (t.type === 'ingreso' ? t.amount : -t.amount));
+            allTransactions.forEach(t => {
+                if (t.type === 'ingreso') total += t.amount;
+                else if (t.type === 'egreso') total -= t.amount;
+            });
             document.getElementById('mainBalance').innerText = `$${total.toLocaleString('es-AR')}`;
         }
 
-        function openTab(name) {
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        function openMainTab(name, btn) {
+            document.querySelectorAll('.main-tab-content').forEach(c => c.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             document.getElementById(name).classList.add('active');
-            event.currentTarget.classList.add('active');
+            btn.classList.add('active');
+            if(name === 'activities') renderCalendar();
+            if(name === 'car') renderMaintenance();
+            if(name === 'finance' && document.getElementById('stats').classList.contains('active')) renderCharts();
+            if(name === 'finance' && document.getElementById('history').classList.contains('active')) renderHistory();
+        }
+
+        function openTab(name, btn) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.sub-tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(name).classList.add('active');
+            btn.classList.add('active');
             if(name === 'history') renderHistory();
             if(name === 'stats') renderCharts();
         }
@@ -223,7 +612,12 @@
                 const d = new Date(t.timestamp);
                 const li = document.createElement('div');
                 li.className = `hist-item hist-${t.type}`;
-                li.innerHTML = `<div><span class="hist-reason">${t.reason}</span><br><span class="hist-date">${d.toLocaleDateString()}</span></div><div style="display:flex; align-items:center; gap:15px;"><span style="font-weight:900; font-size:1.3rem; color:${t.type==='ingreso'?'#1b5e20':'#c62828'}">${t.type==='ingreso'?'+':'-'}$${t.amount.toLocaleString()}</span><button style="background:none; border:none; color:#000; cursor:pointer; font-size:1.2rem;" onclick="deleteItem('${t.id}')"><i class="fa-solid fa-trash"></i></button></div>`;
+                const valenBadge = t.valen ? `<span class="valen-badge">VALEN</span>` : '';
+                const usdBadge = t.type === 'ahorro_usd' ? `<span class="usd-badge">USD</span>` : '';
+                const sign = t.type === 'egreso' ? '-' : (t.type === 'ingreso' ? '+' : '');
+                const color = t.type === 'ingreso' ? '#1b5e20' : (t.type === 'egreso' ? '#c62828' : '#0984e3');
+                const amountTxt = t.type === 'ahorro_usd' ? `USD ${t.amount.toLocaleString('es-AR')}` : `${sign}$${t.amount.toLocaleString('es-AR')}`;
+                li.innerHTML = `<div><span class="hist-reason">${t.reason}${valenBadge}${usdBadge}</span><br><span class="hist-date">${d.toLocaleDateString()}</span></div><div style="display:flex; align-items:center; gap:15px;"><span style="font-weight:900; font-size:1.3rem; color:${color}">${amountTxt}</span><button style="background:none; border:none; color:#000; cursor:pointer; font-size:1.2rem;" onclick="deleteItem('${t.id}')"><i class="fa-solid fa-trash"></i></button></div>`;
                 list.appendChild(li);
             });
         }
@@ -240,17 +634,17 @@
             return [inc, exp];
         }
 
-        function createPie(id, dataArr) {
+        function createPie(id, dataArr, labels = ['Ingresos', 'Egresos'], colors = ['#2ecc71', '#ff4757']) {
             if(chartInstances[id]) chartInstances[id].destroy();
             const ctx = document.getElementById(id).getContext('2d');
             const hasData = dataArr[0] > 0 || dataArr[1] > 0;
             chartInstances[id] = new Chart(ctx, {
                 type: 'doughnut',
                 data: { 
-                    labels: ['Ingresos', 'Egresos'], 
+                    labels: labels, 
                     datasets: [{ 
                         data: hasData ? dataArr : [1], 
-                        backgroundColor: hasData ? ['#2ecc71', '#ff4757'] : ['#ddd'], 
+                        backgroundColor: hasData ? colors : ['#ddd'], 
                         borderWidth: 1,
                         borderColor: '#000'
                     }] 
@@ -265,7 +659,287 @@
             });
         }
 
-        function renderCharts() { createPie('chartMonth', getChartData(0)); createPie('chartLast', getChartData(1)); createPie('chartYear', getChartData(0, true)); }
+        function renderCharts() {
+            createPie('chartMonth', getChartData(0));
+            createPie('chartLast', getChartData(1));
+            createPie('chartYear', getChartData(0, true));
+
+            const totalExpenses = allTransactions.filter(t => t.type === 'egreso').reduce((s, t) => s + t.amount, 0);
+            const valenExpenses = allTransactions.filter(t => t.type === 'egreso' && t.valen).reduce((s, t) => s + t.amount, 0);
+            const otherExpenses = Math.max(0, totalExpenses - valenExpenses);
+            createPie('chartValen', [valenExpenses, otherExpenses], ['Egresos Valen', 'Otros Egresos'], ['#e84393', '#ff4757']);
+
+            const incomeList = document.getElementById('incomeListStats');
+            incomeList.innerHTML = '';
+            const incomes = allTransactions.filter(t => t.type === 'ingreso').sort((a,b) => b.timestamp - a.timestamp);
+            if (incomes.length === 0) {
+                incomeList.innerHTML = '<div style="text-align:center; font-weight:700; color:#555;">Sin ingresos registrados.</div>';
+            } else {
+                incomes.forEach(t => {
+                    const d = new Date(t.timestamp);
+                    const card = document.createElement('div');
+                    card.className = 'income-usd-card';
+                    card.innerHTML = `<div><strong>${t.reason}</strong><br><span style="font-size:0.75rem; color:#444;">${d.toLocaleDateString('es-AR')}</span></div><div style="font-weight:900; color:#1b5e20;">+$${t.amount.toLocaleString('es-AR')}</div>`;
+                    incomeList.appendChild(card);
+                });
+            }
+            const totalUsd = allTransactions.filter(t => t.type === 'ahorro_usd').reduce((s, t) => s + t.amount, 0);
+            document.getElementById('totalUsdSaved').innerText = `USD ${totalUsd.toLocaleString('es-AR')}`;
+        }
+
+        /* Lógica de Actividades */
+        function setActivityMode(mode) {
+            activityMode = mode;
+            document.getElementById('btnModeCalendar').classList.toggle('active', mode === 'calendar');
+            document.getElementById('btnModeTraining').classList.toggle('active', mode === 'training');
+            renderCalendar();
+            if (selectedDateKey) renderDayPanel();
+        }
+
+        function changeMonth(delta) {
+            calCurrentDate = new Date(calCurrentDate.getFullYear(), calCurrentDate.getMonth() + delta, 1);
+            renderCalendar();
+        }
+
+        function renderCalendar() {
+            const year = calCurrentDate.getFullYear();
+            const month = calCurrentDate.getMonth();
+            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            document.getElementById('calMonthLabel').innerText = `${months[month]} ${year}`;
+
+            const grid = document.getElementById('calGrid');
+            grid.innerHTML = '';
+
+            const firstDay = new Date(year, month, 1).getDay();
+            const startOffset = (firstDay === 0) ? 6 : firstDay - 1;
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let i = 0; i < startOffset; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'cal-day empty';
+                grid.appendChild(empty);
+            }
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const cell = document.createElement('div');
+                cell.className = 'cal-day';
+                cell.innerText = d;
+
+                if (activityMode === 'calendar' && allCalendarEvents[key] && Object.keys(allCalendarEvents[key]).length > 0) {
+                    cell.classList.add('has-event');
+                }
+                if (activityMode === 'training' && allTrainings[key]) {
+                    cell.classList.add('has-training');
+                }
+                if (selectedDateKey === key) {
+                    cell.classList.add('selected');
+                }
+
+                cell.onclick = () => {
+                    selectedDateKey = key;
+                    renderCalendar();
+                    renderDayPanel();
+                };
+                grid.appendChild(cell);
+            }
+        }
+
+        function renderDayPanel() {
+            const panel = document.getElementById('dayPanel');
+            panel.style.display = 'block';
+            const [y, m, d] = selectedDateKey.split('-');
+            document.getElementById('selectedDateTitle').innerText = `Día seleccionado: ${d}/${m}/${y}`;
+
+            const calArea = document.getElementById('calendarInputArea');
+            const trainArea = document.getElementById('trainingInputArea');
+
+            if (activityMode === 'calendar') {
+                calArea.style.display = 'block';
+                trainArea.style.display = 'none';
+                const list = document.getElementById('eventList');
+                list.innerHTML = '';
+                const dayEvents = allCalendarEvents[selectedDateKey] || {};
+                Object.keys(dayEvents).forEach(evId => {
+                    const div = document.createElement('div');
+                    div.className = 'act-item';
+                    div.innerHTML = `<span>${dayEvents[evId].text}</span><button style="background:none; border:none; color:#ff4757; cursor:pointer; font-size:1rem;" onclick="deleteCalendarEvent('${selectedDateKey}','${evId}')"><i class="fa-solid fa-trash"></i></button>`;
+                    list.appendChild(div);
+                });
+            } else {
+                calArea.style.display = 'none';
+                trainArea.style.display = 'block';
+                const existing = allTrainings[selectedDateKey];
+                document.getElementById('trainingNote').value = existing ? (existing.note || '') : '';
+                document.getElementById('btnDeleteTraining').style.display = existing ? 'block' : 'none';
+            }
+        }
+
+        function addCalendarEvent() {
+            if (!selectedDateKey) return;
+            const text = document.getElementById('eventText').value.trim();
+            if (!text) return alert("Escribí una nota o evento");
+            activitiesDb.child('calendar/' + selectedDateKey).push({ text, timestamp: Date.now() });
+            document.getElementById('eventText').value = '';
+        }
+
+        function deleteCalendarEvent(dateKey, evId) {
+            activitiesDb.child(`calendar/${dateKey}/${evId}`).remove();
+        }
+
+        function saveTrainingDay() {
+            if (!selectedDateKey) return;
+            const note = document.getElementById('trainingNote').value.trim();
+            activitiesDb.child('training/' + selectedDateKey).set({ note, timestamp: Date.now() });
+        }
+
+        function deleteTrainingDay() {
+            if (!selectedDateKey) return;
+            activitiesDb.child('training/' + selectedDateKey).remove();
+        }
+
+        /* Lógica de Mantenimiento del Auto */
+        function addMaintItem() {
+            const name = document.getElementById('newMaintName').value.trim();
+            const periodYears = parseFloat(document.getElementById('newMaintYears').value);
+            const periodLabel = document.getElementById('newMaintLabel').value.trim() || `${periodYears} año(s)`;
+            if (!name || !periodYears || periodYears <= 0) return alert("Completá el nombre y la periodicidad en años.");
+            carDb.push({ name: name.toUpperCase(), periodYears, periodLabel, records: {} });
+            document.getElementById('newMaintName').value = '';
+            document.getElementById('newMaintYears').value = '';
+            document.getElementById('newMaintLabel').value = '';
+        }
+
+        function openMaintItemModal(itemKey) {
+            editingItemKey = itemKey;
+            const item = allMaintItems[itemKey];
+            document.getElementById('editMaintName').value = item.name || '';
+            document.getElementById('editMaintYears').value = item.periodYears || '';
+            document.getElementById('editMaintLabel').value = item.periodLabel || '';
+            document.getElementById('maintItemModal').style.display = 'flex';
+        }
+
+        function closeMaintItemModal() {
+            document.getElementById('maintItemModal').style.display = 'none';
+        }
+
+        function saveMaintItemEdit() {
+            const name = document.getElementById('editMaintName').value.trim();
+            const periodYears = parseFloat(document.getElementById('editMaintYears').value);
+            const periodLabel = document.getElementById('editMaintLabel').value.trim() || `${periodYears} año(s)`;
+            if (!name || !periodYears || periodYears <= 0) return alert("Completá el nombre y la periodicidad en años.");
+            carDb.child(editingItemKey).update({ name: name.toUpperCase(), periodYears, periodLabel });
+            closeMaintItemModal();
+        }
+
+        function deleteMaintItem(itemKey) {
+            if (!itemKey) return;
+            if (confirm("¿Borrar esta fila de mantenimiento?")) {
+                carDb.child(itemKey).remove();
+                closeMaintItemModal();
+            }
+        }
+
+        function openMaintModal(itemKey, year) {
+            editingMaintKey = itemKey;
+            editingMaintYear = year;
+            const item = allMaintItems[itemKey];
+            const rec = (item.records && item.records[year]) ? item.records[year] : {};
+            document.getElementById('maintModalTitle').innerText = `${item.name} (${year})`;
+            document.getElementById('maintModalDate').value = rec.date || '';
+            document.getElementById('maintModalNote').value = rec.note || '';
+            document.getElementById('maintModal').style.display = 'flex';
+        }
+
+        function closeMaintModal() {
+            document.getElementById('maintModal').style.display = 'none';
+        }
+
+        function saveMaintCell() {
+            const date = document.getElementById('maintModalDate').value;
+            const note = document.getElementById('maintModalNote').value.trim();
+            if (!date) return alert("Elegí la fecha del cambio.");
+            carDb.child(`${editingMaintKey}/records/${editingMaintYear}`).set({ date, note });
+            closeMaintModal();
+        }
+
+        function clearMaintCell() {
+            carDb.child(`${editingMaintKey}/records/${editingMaintYear}`).remove();
+            closeMaintModal();
+        }
+
+        function formatShortDate(iso) {
+            const [y, m, d] = iso.split('-');
+            return `${d}/${m}`;
+        }
+
+        function formatFullDate(dateObj) {
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const y = dateObj.getFullYear();
+            return `${d}/${m}/${y}`;
+        }
+
+        function renderMaintenance() {
+            const tbody = document.getElementById('maintTableBody');
+            const upcomingBody = document.getElementById('upcomingMaintBody');
+            tbody.innerHTML = '';
+            upcomingBody.innerHTML = '';
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const upcoming = [];
+
+            Object.keys(allMaintItems).forEach(key => {
+                const item = allMaintItems[key];
+                const records = item.records || {};
+                const tr = document.createElement('tr');
+
+                let cellsHtml = `<td class="item-name" onclick="openMaintItemModal('${key}')">${item.name} <i class="fa-solid fa-pen" style="font-size:0.65rem; opacity:0.6;"></i></td><td onclick="openMaintItemModal('${key}')" style="cursor:pointer;">${item.periodLabel || (item.periodYears + ' años')}</td>`;
+                let latestDate = null;
+
+                MAINT_YEARS.forEach(yr => {
+                    const rec = records[yr];
+                    if (rec && rec.date) {
+                        const dt = new Date(rec.date + 'T00:00:00');
+                        if (!latestDate || dt > latestDate) latestDate = dt;
+                        cellsHtml += `<td class="year-cell" onclick="openMaintModal('${key}','${yr}')"><strong>${formatShortDate(rec.date)}</strong>${rec.note ? `<span class="cell-note">(${rec.note})</span>` : ''}</td>`;
+                    } else {
+                        cellsHtml += `<td class="year-cell" onclick="openMaintModal('${key}','${yr}')">-</td>`;
+                    }
+                });
+
+                tr.innerHTML = cellsHtml;
+                tbody.appendChild(tr);
+
+                if (latestDate && item.periodYears) {
+                    const nextDate = new Date(latestDate.getTime());
+                    const daysToAdd = Math.round(item.periodYears * 365);
+                    nextDate.setDate(nextDate.getDate() + daysToAdd);
+                    const diffDays = Math.round((nextDate - today) / (1000 * 60 * 60 * 24));
+                    upcoming.push({
+                        name: item.name,
+                        last: formatFullDate(latestDate),
+                        next: formatFullDate(nextDate),
+                        days: diffDays
+                    });
+                }
+            });
+
+            upcoming.sort((a, b) => a.days - b.days);
+
+            if (upcoming.length === 0) {
+                upcomingBody.innerHTML = `<tr><td colspan="4">Cargá fechas de cambio para calcular próximos mantenimientos.</td></tr>`;
+            } else {
+                upcoming.forEach(u => {
+                    const tr = document.createElement('tr');
+                    if (u.days < 0) tr.className = 'overdue-row';
+                    tr.innerHTML = `<td class="item-name">${u.name}</td><td>${u.last}</td><td>${u.next}</td><td>${u.days}</td>`;
+                    upcomingBody.appendChild(tr);
+                });
+            }
+        }
     </script>
 </body>
 </html>

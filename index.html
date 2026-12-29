@@ -351,12 +351,16 @@
             </div>
 
             <div id="stats" class="tab-content">
-                <div class="chart-box"><div class="chart-title">Este Mes</div><div class="chart-container"><canvas id="chartMonth"></canvas></div></div>
-                <div class="chart-box"><div class="chart-title">Mes Pasado</div><div class="chart-container"><canvas id="chartLast"></canvas></div></div>
-                <div class="chart-box"><div class="chart-title">Balance Anual</div><div class="chart-container"><canvas id="chartYear"></canvas></div></div>
-                <div class="chart-box"><div class="chart-title">Proporción Egresos: Valen vs Total</div><div class="chart-container"><canvas id="chartValen"></canvas></div></div>
+                <div class="chart-box" style="padding:15px;">
+                    <div class="chart-title" style="margin-bottom:8px;">Elegir Mes y Año</div>
+                    <input type="month" id="chartMonthPicker" onchange="renderCharts()" style="padding:12px; font-size:1rem;">
+                </div>
+                <div class="chart-box"><div class="chart-title" id="titleChartMonth">Mes Elegido</div><div class="chart-container"><canvas id="chartMonth"></canvas></div></div>
+                <div class="chart-box"><div class="chart-title" id="titleChartLast">Mes Anterior</div><div class="chart-container"><canvas id="chartLast"></canvas></div></div>
+                <div class="chart-box"><div class="chart-title" id="titleChartYear">Balance Anual</div><div class="chart-container"><canvas id="chartYear"></canvas></div></div>
+                <div class="chart-box"><div class="chart-title" id="titleChartValen">Proporción Egresos: Valen vs Total</div><div class="chart-container"><canvas id="chartValen"></canvas></div></div>
                 <div class="chart-box">
-                    <div class="chart-title">Ingresos y Dólares Ahorrados</div>
+                    <div class="chart-title">Dólares Ahorrados</div>
                     <div id="incomeListStats" class="income-usd-grid"></div>
                     <div class="usd-total-box">
                         <div style="font-size:0.75rem; font-weight:900; text-transform:uppercase;">TOTAL AHORRADO EN USD</div>
@@ -496,6 +500,13 @@
 
         let allTransactions = [];
         let chartInstances = {};
+
+        // Inicializar el selector de mes en el mes actual
+        (function initChartMonthPicker() {
+            const now = new Date();
+            const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            document.getElementById('chartMonthPicker').value = ym;
+        })();
 
         let activityMode = 'calendar';
         let calCurrentDate = new Date();
@@ -644,12 +655,21 @@
             });
         }
 
-        function getChartData(offset = 0, year = false) {
+        function getSelectedYearMonth() {
+            const val = document.getElementById('chartMonthPicker').value;
+            if (val && val.includes('-')) {
+                const [y, m] = val.split('-').map(Number);
+                return { year: y, month: m - 1 };
+            }
             const now = new Date();
-            const target = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+            return { year: now.getFullYear(), month: now.getMonth() };
+        }
+
+        function getChartData(baseYear, baseMonth, offset = 0, yearOnly = false) {
+            const target = new Date(baseYear, baseMonth - offset, 1);
             const filtered = allTransactions.filter(t => {
                 const d = new Date(t.timestamp);
-                return year ? d.getFullYear() === now.getFullYear() : (d.getMonth() === target.getMonth() && d.getFullYear() === target.getFullYear());
+                return yearOnly ? d.getFullYear() === baseYear : (d.getMonth() === target.getMonth() && d.getFullYear() === target.getFullYear());
             });
             const inc = filtered.filter(t => t.type === 'ingreso').reduce((s, t) => s + t.amount, 0);
             const exp = filtered.filter(t => t.type === 'egreso').reduce((s, t) => s + t.amount, 0);
@@ -682,30 +702,44 @@
         }
 
         function renderCharts() {
-            createPie('chartMonth', getChartData(0));
-            createPie('chartLast', getChartData(1));
-            createPie('chartYear', getChartData(0, true));
+            const months = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const { year, month } = getSelectedYearMonth();
+            const prevDate = new Date(year, month - 1, 1);
 
-            const totalExpenses = allTransactions.filter(t => t.type === 'egreso').reduce((s, t) => s + t.amount, 0);
-            const valenExpenses = allTransactions.filter(t => t.type === 'egreso' && t.valen).reduce((s, t) => s + t.amount, 0);
+            document.getElementById('titleChartMonth').innerText = `${months[month]} ${year}`;
+            document.getElementById('titleChartLast').innerText = `${months[prevDate.getMonth()]} ${prevDate.getFullYear()}`;
+            document.getElementById('titleChartYear').innerText = `Balance Anual ${year}`;
+            document.getElementById('titleChartValen').innerText = `Proporción Egresos: Valen vs Total (${months[month]} ${year})`;
+
+            createPie('chartMonth', getChartData(year, month, 0));
+            createPie('chartLast', getChartData(year, month, 1));
+            createPie('chartYear', getChartData(year, month, 0, true));
+
+            const monthExpenses = allTransactions.filter(t => {
+                const d = new Date(t.timestamp);
+                return t.type === 'egreso' && d.getMonth() === month && d.getFullYear() === year;
+            });
+            const totalExpenses = monthExpenses.reduce((s, t) => s + t.amount, 0);
+            const valenExpenses = monthExpenses.filter(t => t.valen).reduce((s, t) => s + t.amount, 0);
             const otherExpenses = Math.max(0, totalExpenses - valenExpenses);
             createPie('chartValen', [valenExpenses, otherExpenses], ['Egresos Valen', 'Otros Egresos'], ['#e84393', '#ff4757']);
 
-            const incomeList = document.getElementById('incomeListStats');
-            incomeList.innerHTML = '';
-            const incomes = allTransactions.filter(t => t.type === 'ingreso').sort((a,b) => b.timestamp - a.timestamp);
-            if (incomes.length === 0) {
-                incomeList.innerHTML = '<div style="text-align:center; font-weight:700; color:#555;">Sin ingresos registrados.</div>';
+            // Solo movimientos en USD
+            const usdList = document.getElementById('incomeListStats');
+            usdList.innerHTML = '';
+            const usdSaves = allTransactions.filter(t => t.type === 'ahorro_usd').sort((a,b) => b.timestamp - a.timestamp);
+            if (usdSaves.length === 0) {
+                usdList.innerHTML = '<div style="text-align:center; font-weight:700; color:#555;">Sin ahorros en USD registrados.</div>';
             } else {
-                incomes.forEach(t => {
+                usdSaves.forEach(t => {
                     const d = new Date(t.timestamp);
                     const card = document.createElement('div');
                     card.className = 'income-usd-card';
-                    card.innerHTML = `<div><strong>${t.reason}</strong><br><span style="font-size:0.75rem; color:#444;">${d.toLocaleDateString('es-AR')}</span></div><div style="font-weight:900; color:#1b5e20;">+$${t.amount.toLocaleString('es-AR')}</div>`;
-                    incomeList.appendChild(card);
+                    card.innerHTML = `<div><strong>${t.reason}</strong><br><span style="font-size:0.75rem; color:#444;">${d.toLocaleDateString('es-AR')}</span></div><div style="font-weight:900; color:#0984e3;">USD ${t.amount.toLocaleString('es-AR')}</div>`;
+                    usdList.appendChild(card);
                 });
             }
-            const totalUsd = allTransactions.filter(t => t.type === 'ahorro_usd').reduce((s, t) => s + t.amount, 0);
+            const totalUsd = usdSaves.reduce((s, t) => s + t.amount, 0);
             document.getElementById('totalUsdSaved').innerText = `USD ${totalUsd.toLocaleString('es-AR')}`;
         }
 
@@ -965,4 +999,3 @@
     </script>
 </body>
 </html>
-```[cite: 5]

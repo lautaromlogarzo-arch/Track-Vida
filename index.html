@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>LL Tracker - LL Systems</title>
     <link rel="icon" type="image/jpg" href="Portadita1.jpg">
     
@@ -21,13 +21,35 @@
             --card-white: rgba(255, 255, 255, 0.85);
         }
 
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            height: 100%;
+        }
+
         body {
             font-family: 'Segoe UI', sans-serif;
-            margin: 0;
-            background: url('FONDO.png') no-repeat center center fixed;
-            background-size: cover;
             color: var(--text-main);
-            display: flex; flex-direction: column; height: 100vh;
+            display: flex;
+            flex-direction: column;
+            height: 100dvh; /* Se ajusta bien a la barra de Safari en iPhone */
+            position: relative;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: url('FONDO.png') no-repeat center center;
+            background-size: cover;
+            z-index: -1;
+            pointer-events: none;
         }
 
         /* Pantalla de PIN */
